@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>就業服務站轄區查詢</title>
+<style>
+  :root {
+    --ink: #1c2321;
+    --paper: #f6f4ee;
+    --paper-2: #ffffff;
+    --line: #dcd6c8;
+    --accent: #8a5a3b;
+    --accent-2: #2f5d50;
+    --muted: #6b6459;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    padding: 32px 20px 20px;
+    max-width: 880px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  header .eyebrow {
+    letter-spacing: 0.12em;
+    font-size: 12px;
+    color: var(--accent-2);
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  header h1 {
+    font-size: clamp(22px, 5vw, 30px);
+    margin: 0 0 6px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+  header p.sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0;
+  }
+  .search-wrap {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 14px 20px 14px;
+    position: sticky;
+    top: 0;
+    background: var(--paper);
+    z-index: 10;
+    box-shadow: 0 8px 10px -8px rgba(28,35,33,0.15);
+  }
+  .search-box {
+    display: flex;
+    align-items: center;
+    background: var(--paper-2);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 4px 4px 4px 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    transition: border-color 0.15s ease;
+  }
+  .search-box:focus-within {
+    border-color: var(--accent);
+  }
+  .search-box svg { flex-shrink: 0; color: var(--muted); }
+  .search-box input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 16px;
+    padding: 12px 10px;
+    color: var(--ink);
+    font-family: inherit;
+  }
+  .search-box input::placeholder { color: #a39c8d; }
+  .clear-btn {
+    border: none;
+    background: var(--paper);
+    color: var(--muted);
+    font-size: 13px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: none;
+  }
+  .clear-btn:hover { background: var(--line); }
+  .filters {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+    max-height: 84px;
+    overflow-y: auto;
+  }
+  .filters button {
+    border: 1px solid var(--line);
+    background: var(--paper-2);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+    flex-shrink: 0;
+  }
+  .filters button.active {
+    background: var(--accent-2);
+    color: #fff;
+    border-color: var(--accent-2);
+  }
+  main {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 4px 20px 60px;
+  }
+  .count {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin: 6px 2px 12px;
+  }
+  .count b { color: var(--ink); }
+  .group-header {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 26px 2px 10px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--accent);
+  }
+  .group-header:first-child { margin-top: 4px; }
+  .group-header .kind {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--accent);
+    padding: 3px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.03em;
+  }
+  .group-header .city-name {
+    font-size: 19px;
+    font-weight: 800;
+  }
+  .group-header .n {
+    font-size: 12px;
+    color: var(--muted);
+    margin-left: auto;
+  }
+  .card {
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 14px;
+    align-items: center;
+  }
+  .loc {
+    min-width: 0;
+  }
+  .loc .place {
+    font-size: 15.5px;
+    font-weight: 700;
+  }
+  .loc .center {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--accent);
+    background: #f1e9de;
+    border: 1px solid #e4d5c2;
+    padding: 3px 9px 3px 7px;
+    border-radius: 999px;
+    margin-top: 7px;
+  }
+  .loc .center::before {
+    content: "轄屬";
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--accent);
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+  .station-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .station-col .station-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--accent-2);
+    letter-spacing: 0.05em;
+  }
+  .station-tag {
+    font-size: 17px;
+    font-weight: 800;
+    color: #fff;
+    background: var(--accent-2);
+    padding: 9px 18px;
+    border-radius: 10px;
+    white-space: nowrap;
+    box-shadow: 0 2px 5px rgba(47,93,80,0.25);
+  }
+  .station-tag mark {
+    background: #ffe3a3;
+    color: #1c2321;
+  }
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .empty .big { font-size: 34px; margin-bottom: 8px; }
+  mark {
+    background: #ffe3a3;
+    color: inherit;
+    border-radius: 3px;
+    padding: 0 1px;
+  }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 20px;
+  }
+  @media (max-width: 480px) {
+    .card { grid-template-columns: 1fr; }
+    .station-col { align-items: flex-start; flex-direction: row; gap: 8px; }
+    .station-col .station-label { align-self: center; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">全國就業服務站</div>
+  <h1>轄區分布查詢</h1>
+  <p class="sub">依「直轄市 / 縣 / 市」分類，輸入縣市、鄉鎮市區或站名快速查詢</p>
+</header>
+
+<div class="search-wrap">
+  <div class="search-box">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="searchInput" placeholder="例如：板橋、汐止、桃園市…" autocomplete="off">
+    <button class="clear-btn" id="clearBtn">清除</button>
+  </div>
+  <div class="filters" id="regionFilters"></div>
+</div>
+
+<main>
+  <div class="count" id="countLine"></div>
+  <div id="results"></div>
+</main>
+
+<footer>資料來源：全國就業服務站轄區分布表（跨域派案 - 就業轄區）</footer>
+
+<script>
+const DATA = [{"center": "臺北市就業服務處", "station": "承德站", "code": "103", "city": "臺北市", "dist": "大同區"}, {"center": "臺北市就業服務處", "station": "頂好站", "code": "106", "city": "臺北市", "dist": "大安區"}, {"center": "臺北市就業服務處", "station": "北投站", "code": "111", "city": "臺北市", "dist": "士林區"}, {"center": "臺北市就業服務處", "station": "西門站", "code": "100", "city": "臺北市", "dist": "中正區"}, {"center": "臺北市就業服務處", "station": "承德站", "code": "104", "city": "臺北市", "dist": "中山區"}, {"center": "臺北市就業服務處", "station": "內湖站", "code": "114", "city": "臺北市", "dist": "內湖區"}, {"center": "臺北市就業服務處", "station": "景美站", "code": "116", "city": "臺北市", "dist": "文山區"}, {"center": "臺北市就業服務處", "station": "北投站", "code": "112", "city": "臺北市", "dist": "北投區"}, {"center": "臺北市就業服務處", "station": "信義站", "code": "105", "city": "臺北市", "dist": "松山區"}, {"center": "臺北市就業服務處", "station": "信義站", "code": "110", "city": "臺北市", "dist": "信義區"}, {"center": "臺北市就業服務處", "station": "內湖站", "code": "115", "city": "臺北市", "dist": "南港區"}, {"center": "臺北市就業服務處", "station": "西門站", "code": "108", "city": "臺北市", "dist": "萬華區"}, {"center": "北基宜花金馬分署", "station": "基隆站", "code": "206", "city": "基隆市", "dist": "七堵區"}, {"center": "北基宜花金馬分署", "station": "基隆站", "code": "200", "city": "基隆市", "dist": "仁愛區"}, {"center": "北基宜花金馬分署", "station": "基隆站", "code": "202", "city": "基隆市", "dist": "中正區"}, {"center": "北基宜花金馬分署", "station": "基隆站", "code": "203", "city": "基隆市", "dist": "中山區"}, {"center": "北基宜花金馬分署", "station": "基隆站", "code": "204", "city": "基隆市", "dist": "安樂區"}, {"center": "北基宜花金馬分署", "station": "基隆站", "code": "201", "city": "基隆市", "dist": "信義區"}, {"center": "北基宜花金馬分署", "station": "基隆站", "code": "205", "city": "基隆市", "dist": "暖暖區"}, {"center": "北基宜花金馬分署", "station": "三重站", "code": "249", "city": "新北市", "dist": "八里區"}, {"center": "北基宜花金馬分署", "station": "板橋站", "code": "236", "city": "新北市", "dist": "土城區"}, {"center": "北基宜花金馬分署", "station": "板橋站", "code": "237", "city": "新北市", "dist": "三峽區"}, {"center": "北基宜花金馬分署", "station": "三重站", "code": "241", "city": "新北市", "dist": "三重區"}, {"center": "北基宜花金馬分署", "station": "基隆站", "code": "252", "city": "新北市", "dist": "三芝區"}, {"center": "北基宜花金馬分署", "station": "新店站", "code": "235", "city": "新北市", "dist": "中和區"}, {"center": "北基宜花金馬分署", "station": "三重站", "code": "248", "city": "新北市", "dist": "五股區"}, {"center": "北基宜花金馬分署", "station": "新店站", "code": "223", "city": "新北市", "dist": "石碇區"}, {"center": "北基宜花金馬分署", "station": "基隆站", "code": "226", "city": "新北市", "dist": "平溪區"}, {"center": "北基宜花金馬分署", "station": "新店站", "code": "234", "city": "新北市", "dist": "永和區"}, {"center": "北基宜花金馬分署", "station": "基隆站", "code": "253", "city": "新北市", "dist": "石門區"}, {"center": "北基宜花金馬分署", "station": "基隆站", "code": "221", "city": "新北市", "dist": "汐止區"}, {"center": "北基宜花金馬分署", "station": "基隆站", "code": "208", "city": "新北市", "dist": "金山區"}, {"center": "北基宜花金馬分署", "station": "板橋站", "code": "220", "city": "新北市", "dist": "板橋區"}, {"center": "北基宜花金馬分署", "station": "新店站", "code": "232", "city": "新北市", "dist": "坪林區"}, {"center": "北基宜花金馬分署", "station": "三重站", "code": "244", "city": "新北市", "dist": "林口區"}, {"center": "北基宜花金馬分署", "station": "基隆站", "code": "228", "city": "新北市", "dist": "貢寮區"}, {"center": "北基宜花金馬分署", "station": "新店站", "code": "233", "city": "新北市", "dist": "烏來區"}, {"center": "北基宜花金馬分署", "station": "三重站", "code": "243", "city": "新北市", "dist": "泰山區"}, {"center": "北基宜花金馬分署", "station": "新店站", "code": "222", "city": "新北市", "dist": "深坑區"}, {"center": "北基宜花金馬分署", "station": "三重站", "code": "251", "city": "新北市", "dist": "淡水區"}, {"center": "北基宜花金馬分署", "station": "基隆站", "code": "207", "city": "新北市", "dist": "萬里區"}, {"center": "北基宜花金馬分署", "station": "基隆站", "code": "224", "city": "新北市", "dist": "瑞芳區"}, {"center": "北基宜花金馬分署", "station": "新店站", "code": "231", "city": "新北市", "dist": "新店區"}, {"center": "北基宜花金馬分署", "station": "三重站", "code": "242", "city": "新北市", "dist": "新莊區"}, {"center": "北基宜花金馬分署", "station": "板橋站", "code": "238", "city": "新北市", "dist": "樹林區"}, {"center": "北基宜花金馬分署", "station": "基隆站", "code": "227", "city": "新北市", "dist": "雙溪區"}, {"center": "北基宜花金馬分署", "station": "三重站", "code": "247", "city": "新北市", "dist": "蘆洲區"}, {"center": "北基宜花金馬分署", "station": "板橋站", "code": "239", "city": "新北市", "dist": "鶯歌區"}, {"center": "北基宜花金馬分署", "station": "連江站", "code": "210", "city": "連江縣", "dist": "北竿鄉"}, {"center": "北基宜花金馬分署", "station": "連江站", "code": "212", "city": "連江縣", "dist": "東引鄉"}, {"center": "北基宜花金馬分署", "station": "連江站", "code": "209", "city": "連江縣", "dist": "南竿鄉"}, {"center": "北基宜花金馬分署", "station": "連江站", "code": "211", "city": "連江縣", "dist": "莒光鄉"}, {"center": "北基宜花金馬分署", "station": "羅東站", "code": "260", "city": "宜蘭縣", "dist": "宜蘭市"}, {"center": "北基宜花金馬分署", "station": "羅東站", "code": "261", "city": "宜蘭縣", "dist": "頭城鎮"}, {"center": "北基宜花金馬分署", "station": "羅東站", "code": "265", "city": "宜蘭縣", "dist": "羅東鎮"}, {"center": "北基宜花金馬分署", "station": "羅東站", "code": "270", "city": "宜蘭縣", "dist": "蘇澳鎮"}, {"center": "北基宜花金馬分署", "station": "羅東站", "code": "266", "city": "宜蘭縣", "dist": "三星鄉"}, {"center": "北基宜花金馬分署", "station": "羅東站", "code": "267", "city": "宜蘭縣", "dist": "大同鄉"}, {"center": "北基宜花金馬分署", "station": "羅東站", "code": "268", "city": "宜蘭縣", "dist": "五結鄉"}, {"center": "北基宜花金馬分署", "station": "羅東站", "code": "269", "city": "宜蘭縣", "dist": "冬山鄉"}, {"center": "北基宜花金馬分署", "station": "羅東站", "code": "263", "city": "宜蘭縣", "dist": "壯圍鄉"}, {"center": "北基宜花金馬分署", "station": "羅東站", "code": "272", "city": "宜蘭縣", "dist": "南澳鄉"}, {"center": "北基宜花金馬分署", "station": "羅東站", "code": "264", "city": "宜蘭縣", "dist": "員山鄉"}, {"center": "北基宜花金馬分署", "station": "羅東站", "code": "262", "city": "宜蘭縣", "dist": "礁溪鄉"}, {"center": "北基宜花金馬分署", "station": "金門站", "code": "890", "city": "金門縣", "dist": "金沙鎮"}, {"center": "北基宜花金馬分署", "station": "金門站", "code": "891", "city": "金門縣", "dist": "金湖鎮"}, {"center": "北基宜花金馬分署", "station": "金門站", "code": "893", "city": "金門縣", "dist": "金城鎮"}, {"center": "北基宜花金馬分署", "station": "金門站", "code": "892", "city": "金門縣", "dist": "金寧鄉"}, {"center": "北基宜花金馬分署", "station": "金門站", "code": "894", "city": "金門縣", "dist": "烈嶼鄉"}, {"center": "北基宜花金馬分署", "station": "金門站", "code": "896", "city": "金門縣", "dist": "烏坵鄉"}, {"center": "北基宜花金馬分署", "station": "花蓮站", "code": "970", "city": "花蓮縣", "dist": "花蓮市"}, {"center": "北基宜花金馬分署", "station": "玉里站", "code": "981", "city": "花蓮縣", "dist": "玉里鎮"}, {"center": "北基宜花金馬分署", "station": "花蓮站", "code": "975", "city": "花蓮縣", "dist": "鳳林鎮"}, {"center": "北基宜花金馬分署", "station": "花蓮站", "code": "973", "city": "花蓮縣", "dist": "吉安鄉"}, {"center": "北基宜花金馬分署", "station": "玉里站", "code": "976", "city": "花蓮縣", "dist": "光復鄉"}, {"center": "北基宜花金馬分署", "station": "花蓮站", "code": "972", "city": "花蓮縣", "dist": "秀林鄉"}, {"center": "北基宜花金馬分署", "station": "玉里站", "code": "983", "city": "花蓮縣", "dist": "卓溪鄉"}, {"center": "北基宜花金馬分署", "station": "玉里站", "code": "983", "city": "花蓮縣", "dist": "富里鄉"}, {"center": "北基宜花金馬分署", "station": "玉里站", "code": "979", "city": "花蓮縣", "dist": "萬榮鄉"}, {"center": "北基宜花金馬分署", "station": "花蓮站", "code": "971", "city": "花蓮縣", "dist": "新城鄉"}, {"center": "北基宜花金馬分署", "station": "玉里站", "code": "978", "city": "花蓮縣", "dist": "瑞穗鄉"}, {"center": "北基宜花金馬分署", "station": "花蓮站", "code": "974", "city": "花蓮縣", "dist": "壽豐鄉"}, {"center": "北基宜花金馬分署", "station": "花蓮站", "code": "977", "city": "花蓮縣", "dist": "豐濱鄉"}, {"center": "桃竹苗分署", "station": "新竹站", "code": "300", "city": "新竹市", "dist": "新竹市"}, {"center": "桃竹苗分署", "station": "竹北站", "code": "302", "city": "新竹縣", "dist": "竹北市"}, {"center": "桃竹苗分署", "station": "竹北站", "code": "310", "city": "新竹縣", "dist": "竹東鎮"}, {"center": "桃竹苗分署", "station": "竹北站", "code": "305", "city": "新竹縣", "dist": "新埔鎮"}, {"center": "桃竹苗分署", "station": "竹北站", "code": "306", "city": "新竹縣", "dist": "關西鎮"}, {"center": "桃竹苗分署", "station": "竹北站", "code": "311", "city": "新竹縣", "dist": "五峰鄉"}, {"center": "桃竹苗分署", "station": "竹北站", "code": "314", "city": "新竹縣", "dist": "北埔鄉"}, {"center": "桃竹苗分署", "station": "竹北站", "code": "313", "city": "新竹縣", "dist": "尖石鄉"}, {"center": "桃竹苗分署", "station": "竹北站", "code": "307", "city": "新竹縣", "dist": "芎林鄉"}, {"center": "桃竹苗分署", "station": "竹北站", "code": "315", "city": "新竹縣", "dist": "峨眉鄉"}, {"center": "桃竹苗分署", "station": "竹北站", "code": "303", "city": "新竹縣", "dist": "湖口鄉"}, {"center": "桃竹苗分署", "station": "竹北站", "code": "304", "city": "新竹縣", "dist": "新豐鄉"}, {"center": "桃竹苗分署", "station": "竹北站", "code": "312", "city": "新竹縣", "dist": "橫山鄉"}, {"center": "桃竹苗分署", "station": "竹北站", "code": "308", "city": "新竹縣", "dist": "寶山鄉"}, {"center": "桃竹苗分署", "station": "桃園站", "code": "334", "city": "桃園市", "dist": "八德區"}, {"center": "桃竹苗分署", "station": "桃園站", "code": "335", "city": "桃園市", "dist": "大溪區"}, {"center": "桃竹苗分署", "station": "桃園站", "code": "337", "city": "桃園市", "dist": "大園區"}, {"center": "桃竹苗分署", "station": "中壢站", "code": "320", "city": "桃園市", "dist": "中壢區"}, {"center": "桃竹苗分署", "station": "中壢站", "code": "324", "city": "桃園市", "dist": "平鎮區"}, {"center": "桃竹苗分署", "station": "桃園站", "code": "330", "city": "桃園市", "dist": "桃園區"}, {"center": "桃竹苗分署", "station": "桃園站", "code": "336", "city": "桃園市", "dist": "復興區"}, {"center": "桃竹苗分署", "station": "中壢站", "code": "326", "city": "桃園市", "dist": "楊梅區"}, {"center": "桃竹苗分署", "station": "中壢站", "code": "327", "city": "桃園市", "dist": "新屋區"}, {"center": "桃竹苗分署", "station": "中壢站", "code": "325", "city": "桃園市", "dist": "龍潭區"}, {"center": "桃竹苗分署", "station": "桃園站", "code": "333", "city": "桃園市", "dist": "龜山區"}, {"center": "桃竹苗分署", "station": "桃園站", "code": "338", "city": "桃園市", "dist": "蘆竹區"}, {"center": "桃竹苗分署", "station": "中壢站", "code": "328", "city": "桃園市", "dist": "觀音區"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "360", "city": "苗栗縣", "dist": "苗栗市"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "350", "city": "苗栗縣", "dist": "竹南鎮"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "358", "city": "苗栗縣", "dist": "苑裡鎮"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "369", "city": "苗栗縣", "dist": "卓蘭鎮"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "356", "city": "苗栗縣", "dist": "後龍鎮"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "357", "city": "苗栗縣", "dist": "通霄鎮"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "351", "city": "苗栗縣", "dist": "頭份鎮"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "352", "city": "苗栗縣", "dist": "三灣鄉"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "364", "city": "苗栗縣", "dist": "大湖鄉"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "367", "city": "苗栗縣", "dist": "三義鄉"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "363", "city": "苗栗縣", "dist": "公館鄉"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "368", "city": "苗栗縣", "dist": "西湖鄉"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "353", "city": "苗栗縣", "dist": "南庄鄉"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "365", "city": "苗栗縣", "dist": "泰安鄉"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "361", "city": "苗栗縣", "dist": "造橋鄉"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "354", "city": "苗栗縣", "dist": "獅潭鄉"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "366", "city": "苗栗縣", "dist": "銅鑼鄉"}, {"center": "桃竹苗分署", "station": "苗栗站", "code": "362", "city": "苗栗縣", "dist": "頭屋鄉"}, {"center": "中彰投分署", "station": "臺中站", "code": "412", "city": "臺中市", "dist": "大里區"}, {"center": "中彰投分署", "station": "豐原站", "code": "428", "city": "臺中市", "dist": "大雅區"}, {"center": "中彰投分署", "station": "沙鹿站", "code": "432", "city": "臺中市", "dist": "大肚區"}, {"center": "中彰投分署", "station": "沙鹿站", "code": "437", "city": "臺中市", "dist": "大甲區"}, {"center": "中彰投分署", "station": "沙鹿站", "code": "439", "city": "臺中市", "dist": "大安區"}, {"center": "中彰投分署", "station": "臺中站", "code": "400", "city": "臺中市", "dist": "中區"}, {"center": "中彰投分署", "station": "臺中站", "code": "411", "city": "臺中市", "dist": "太平區"}, {"center": "中彰投分署", "station": "臺中站", "code": "404", "city": "臺中市", "dist": "北區"}, {"center": "中彰投分署", "station": "豐原站", "code": "406", "city": "臺中市", "dist": "北屯區"}, {"center": "中彰投分署", "station": "豐原站", "code": "422", "city": "臺中市", "dist": "石岡區"}, {"center": "中彰投分署", "station": "沙鹿站", "code": "438", "city": "臺中市", "dist": "外埔區"}, {"center": "中彰投分署", "station": "臺中站", "code": "403", "city": "臺中市", "dist": "西區"}, {"center": "中彰投分署", "station": "臺中站", "code": "407", "city": "臺中市", "dist": "西屯區"}, {"center": "中彰投分署", "station": "豐原站", "code": "421", "city": "臺中市", "dist": "后里區"}, {"center": "中彰投分署", "station": "沙鹿站", "code": "433", "city": "臺中市", "dist": "沙鹿區"}, {"center": "中彰投分署", "station": "臺中站", "code": "401", "city": "臺中市", "dist": "東區"}, {"center": "中彰投分署", "station": "豐原站", "code": "423", "city": "臺中市", "dist": "東勢區"}, {"center": "中彰投分署", "station": "豐原站", "code": "424", "city": "臺中市", "dist": "和平區"}, {"center": "中彰投分署", "station": "臺中站", "code": "402", "city": "臺中市", "dist": "南區"}, {"center": "中彰投分署", "station": "沙鹿站", "code": "408", "city": "臺中市", "dist": "南屯區"}, {"center": "中彰投分署", "station": "豐原站", "code": "429", "city": "臺中市", "dist": "神岡區"}, {"center": "中彰投分署", "station": "臺中站", "code": "414", "city": "臺中市", "dist": "烏日區"}, {"center": "中彰投分署", "station": "沙鹿站", "code": "435", "city": "臺中市", "dist": "梧棲區"}, {"center": "中彰投分署", "station": "沙鹿站", "code": "436", "city": "臺中市", "dist": "清水區"}, {"center": "中彰投分署", "station": "豐原站", "code": "426", "city": "臺中市", "dist": "新社區"}, {"center": "中彰投分署", "station": "豐原站", "code": "427", "city": "臺中市", "dist": "潭子區"}, {"center": "中彰投分署", "station": "沙鹿站", "code": "434", "city": "臺中市", "dist": "龍井區"}, {"center": "中彰投分署", "station": "豐原站", "code": "420", "city": "臺中市", "dist": "豐原區"}, {"center": "中彰投分署", "station": "臺中站", "code": "413", "city": "臺中市", "dist": "霧峰區"}, {"center": "中彰投分署", "station": "員林站", "code": "510", "city": "彰化縣", "dist": "員林市"}, {"center": "中彰投分署", "station": "彰化站", "code": "500", "city": "彰化縣", "dist": "彰化市"}, {"center": "中彰投分署", "station": "員林站", "code": "526", "city": "彰化縣", "dist": "二林鎮"}, {"center": "中彰投分署", "station": "員林站", "code": "520", "city": "彰化縣", "dist": "田中鎮"}, {"center": "中彰投分署", "station": "員林站", "code": "521", "city": "彰化縣", "dist": "北斗鎮"}, {"center": "中彰投分署", "station": "彰化站", "code": "508", "city": "彰化縣", "dist": "和美鎮"}, {"center": "中彰投分署", "station": "彰化站", "code": "505", "city": "彰化縣", "dist": "鹿港鎮"}, {"center": "中彰投分署", "station": "員林站", "code": "514", "city": "彰化縣", "dist": "溪湖鎮"}, {"center": "中彰投分署", "station": "員林站", "code": "530", "city": "彰化縣", "dist": "二水鄉"}, {"center": "中彰投分署", "station": "員林站", "code": "515", "city": "彰化縣", "dist": "大村鄉"}, {"center": "中彰投分署", "station": "員林站", "code": "527", "city": "彰化縣", "dist": "大城鄉"}, {"center": "中彰投分署", "station": "員林站", "code": "512", "city": "彰化縣", "dist": "永靖鄉"}, {"center": "中彰投分署", "station": "員林站", "code": "522", "city": "彰化縣", "dist": "田尾鄉"}, {"center": "中彰投分署", "station": "員林站", "code": "525", "city": "彰化縣", "dist": "竹塘鄉"}, {"center": "中彰投分署", "station": "彰化站", "code": "504", "city": "彰化縣", "dist": "秀水鄉"}, {"center": "中彰投分署", "station": "彰化站", "code": "509", "city": "彰化縣", "dist": "伸港鄉"}, {"center": "中彰投分署", "station": "員林站", "code": "528", "city": "彰化縣", "dist": "芳苑鄉"}, {"center": "中彰投分署", "station": "彰化站", "code": "502", "city": "彰化縣", "dist": "芬園鄉"}, {"center": "中彰投分署", "station": "彰化站", "code": "503", "city": "彰化縣", "dist": "花壇鄉"}, {"center": "中彰投分署", "station": "員林站", "code": "511", "city": "彰化縣", "dist": "社頭鄉"}, {"center": "中彰投分署", "station": "員林站", "code": "513", "city": "彰化縣", "dist": "埔心鄉"}, {"center": "中彰投分署", "station": "員林站", "code": "516", "city": "彰化縣", "dist": "埔鹽鄉"}, {"center": "中彰投分署", "station": "員林站", "code": "523", "city": "彰化縣", "dist": "埤頭鄉"}, {"center": "中彰投分署", "station": "彰化站", "code": "506", "city": "彰化縣", "dist": "福興鄉"}, {"center": "中彰投分署", "station": "員林站", "code": "524", "city": "彰化縣", "dist": "溪州鄉"}, {"center": "中彰投分署", "station": "彰化站", "code": "507", "city": "彰化縣", "dist": "線西鄉"}, {"center": "中彰投分署", "station": "南投站", "code": "540", "city": "南投縣", "dist": "南投市"}, {"center": "中彰投分署", "station": "南投站", "code": "557", "city": "南投縣", "dist": "竹山鎮"}, {"center": "中彰投分署", "station": "南投站", "code": "542", "city": "南投縣", "dist": "草屯鎮"}, {"center": "中彰投分署", "station": "南投站", "code": "545", "city": "南投縣", "dist": "埔里鎮"}, {"center": "中彰投分署", "station": "南投站", "code": "552", "city": "南投縣", "dist": "集集鎮"}, {"center": "中彰投分署", "station": "南投站", "code": "541", "city": "南投縣", "dist": "中寮鄉"}, {"center": "中彰投分署", "station": "南投站", "code": "546", "city": "南投縣", "dist": "仁愛鄉"}, {"center": "中彰投分署", "station": "南投站", "code": "553", "city": "南投縣", "dist": "水里鄉"}, {"center": "中彰投分署", "station": "南投站", "code": "551", "city": "南投縣", "dist": "名間鄉"}, {"center": "中彰投分署", "station": "南投站", "code": "556", "city": "南投縣", "dist": "信義鄉"}, {"center": "中彰投分署", "station": "南投站", "code": "544", "city": "南投縣", "dist": "國姓鄉"}, {"center": "中彰投分署", "station": "南投站", "code": "555", "city": "南投縣", "dist": "魚池鄉"}, {"center": "中彰投分署", "station": "南投站", "code": "558", "city": "南投縣", "dist": "鹿谷鄉"}, {"center": "雲嘉南分署", "station": "嘉義站", "code": "600", "city": "嘉義市", "dist": "嘉義市"}, {"center": "雲嘉南分署", "station": "朴子站", "code": "612", "city": "嘉義縣", "dist": "太保市"}, {"center": "雲嘉南分署", "station": "朴子站", "code": "613", "city": "嘉義縣", "dist": "朴子市"}, {"center": "雲嘉南分署", "station": "嘉義站", "code": "622", "city": "嘉義縣", "dist": "大林鎮"}, {"center": "雲嘉南分署", "station": "朴子站", "code": "625", "city": "嘉義縣", "dist": "布袋鎮"}, {"center": "雲嘉南分署", "station": "嘉義站", "code": "607", "city": "嘉義縣", "dist": "大埔鄉"}, {"center": "雲嘉南分署", "station": "嘉義站", "code": "606", "city": "嘉義縣", "dist": "中埔鄉"}, {"center": "雲嘉南分署", "station": "朴子站", "code": "608", "city": "嘉義縣", "dist": "水上鄉"}, {"center": "雲嘉南分署", "station": "朴子站", "code": "615", "city": "嘉義縣", "dist": "六腳鄉"}, {"center": "雲嘉南分署", "station": "嘉義站", "code": "621", "city": "嘉義縣", "dist": "民雄鄉"}, {"center": "雲嘉南分署", "station": "嘉義站", "code": "604", "city": "嘉義縣", "dist": "竹崎鄉"}, {"center": "雲嘉南分署", "station": "嘉義站", "code": "605", "city": "嘉義縣", "dist": "阿里山鄉"}, {"center": "雲嘉南分署", "station": "朴子站", "code": "614", "city": "嘉義縣", "dist": "東石鄉"}, {"center": "雲嘉南分署", "station": "嘉義站", "code": "603", "city": "嘉義縣", "dist": "梅山鄉"}, {"center": "雲嘉南分署", "station": "朴子站", "code": "611", "city": "嘉義縣", "dist": "鹿草鄉"}, {"center": "雲嘉南分署", "station": "嘉義站", "code": "602", "city": "嘉義縣", "dist": "番路鄉"}, {"center": "雲嘉南分署", "station": "朴子站", "code": "616", "city": "嘉義縣", "dist": "新港鄉"}, {"center": "雲嘉南分署", "station": "嘉義站", "code": "623", "city": "嘉義縣", "dist": "溪口鄉"}, {"center": "雲嘉南分署", "station": "嘉義站", "code": "624", "city": "嘉義縣", "dist": "義竹鄉"}, {"center": "雲嘉南分署", "station": "斗六站", "code": "640", "city": "雲林縣", "dist": "斗六市"}, {"center": "雲嘉南分署", "station": "北港站", "code": "633", "city": "雲林縣", "dist": "土庫鎮"}, {"center": "雲嘉南分署", "station": "斗六站", "code": "630", "city": "雲林縣", "dist": "斗南鎮"}, {"center": "雲嘉南分署", "station": "北港站", "code": "651", "city": "雲林縣", "dist": "北港鎮"}, {"center": "雲嘉南分署", "station": "斗六站", "code": "648", "city": "雲林縣", "dist": "西螺鎮"}, {"center": "雲嘉南分署", "station": "斗六站", "code": "632", "city": "雲林縣", "dist": "虎尾鎮"}, {"center": "雲嘉南分署", "station": "斗六站", "code": "649", "city": "雲林縣", "dist": "二崙鄉"}, {"center": "雲嘉南分署", "station": "斗六站", "code": "631", "city": "雲林縣", "dist": "大埤鄉"}, {"center": "雲嘉南分署", "station": "北港站", "code": "653", "city": "雲林縣", "dist": "口湖鄉"}, {"center": "雲嘉南分署", "station": "北港站", "code": "652", "city": "雲林縣", "dist": "水林鄉"}, {"center": "雲嘉南分署", "station": "北港站", "code": "655", "city": "雲林縣", "dist": "元長鄉"}, {"center": "雲嘉南分署", "station": "斗六站", "code": "646", "city": "雲林縣", "dist": "古坑鄉"}, {"center": "雲嘉南分署", "station": "北港站", "code": "654", "city": "雲林縣", "dist": "四湖鄉"}, {"center": "雲嘉南分署", "station": "北港站", "code": "635", "city": "雲林縣", "dist": "東勢鄉"}, {"center": "雲嘉南分署", "station": "斗六站", "code": "643", "city": "雲林縣", "dist": "林內鄉"}, {"center": "雲嘉南分署", "station": "斗六站", "code": "637", "city": "雲林縣", "dist": "崙背鄉"}, {"center": "雲嘉南分署", "station": "北港站", "code": "638", "city": "雲林縣", "dist": "麥寮鄉"}, {"center": "雲嘉南分署", "station": "斗六站", "code": "647", "city": "雲林縣", "dist": "莿桐鄉"}, {"center": "雲嘉南分署", "station": "北港站", "code": "636", "city": "雲林縣", "dist": "臺西鄉"}, {"center": "雲嘉南分署", "station": "北港站", "code": "634", "city": "雲林縣", "dist": "褒忠鄉"}, {"center": "雲嘉南分署", "station": "臺南站", "code": "724", "city": "臺南市", "dist": "七股區"}, {"center": "雲嘉南分署", "station": "新營站", "code": "735", "city": "臺南市", "dist": "下營區"}, {"center": "雲嘉南分署", "station": "永康站", "code": "742", "city": "臺南市", "dist": "大內區"}, {"center": "雲嘉南分署", "station": "永康站", "code": "743", "city": "臺南市", "dist": "山上區"}, {"center": "雲嘉南分署", "station": "臺南站", "code": "700", "city": "臺南市", "dist": "中西區"}, {"center": "雲嘉南分署", "station": "臺南站", "code": "717", "city": "臺南市", "dist": "仁德區"}, {"center": "雲嘉南分署", "station": "新營站", "code": "734", "city": "臺南市", "dist": "六甲區"}, {"center": "雲嘉南分署", "station": "臺南站", "code": "704", "city": "臺南市", "dist": "北區"}, {"center": "雲嘉南分署", "station": "永康站", "code": "710", "city": "臺南市", "dist": "永康區"}, {"center": "雲嘉南分署", "station": "永康站", "code": "713", "city": "臺南市", "dist": "左鎮區"}, {"center": "雲嘉南分署", "station": "永康站", "code": "714", "city": "臺南市", "dist": "玉井區"}, {"center": "雲嘉南分署", "station": "臺南站", "code": "727", "city": "臺南市", "dist": "北門區"}, {"center": "雲嘉南分署", "station": "新營站", "code": "732", "city": "臺南市", "dist": "白河區"}, {"center": "雲嘉南分署", "station": "臺南站", "code": "708", "city": "臺南市", "dist": "安平區"}, {"center": "雲嘉南分署", "station": "臺南站", "code": "709", "city": "臺南市", "dist": "安南區"}, {"center": "雲嘉南分署", "station": "臺南站", "code": "723", "city": "臺南市", "dist": "西港區"}, {"center": "雲嘉南分署", "station": "永康站", "code": "745", "city": "臺南市", "dist": "安定區"}, {"center": "雲嘉南分署", "station": "臺南站", "code": "701", "city": "臺南市", "dist": "東區"}, {"center": "雲嘉南分署", "station": "新營站", "code": "720", "city": "臺南市", "dist": "官田區"}, {"center": "雲嘉南分署", "station": "臺南站", "code": "722", "city": "臺南市", "dist": "佳里區"}, {"center": "雲嘉南分署", "station": "新營站", "code": "733", "city": "臺南市", "dist": "東山區"}, {"center": "雲嘉南分署", "station": "臺南站", "code": "702", "city": "臺南市", "dist": "南區"}, {"center": "雲嘉南分署", "station": "永康站", "code": "716", "city": "臺南市", "dist": "南化區"}, {"center": "雲嘉南分署", "station": "新營站", "code": "731", "city": "臺南市", "dist": "後壁區"}, {"center": "雲嘉南分署", "station": "新營站", "code": "736", "city": "臺南市", "dist": "柳營區"}, {"center": "雲嘉南分署", "station": "新營站", "code": "721", "city": "臺南市", "dist": "麻豆區"}, {"center": "雲嘉南分署", "station": "臺南站", "code": "725", "city": "臺南市", "dist": "將軍區"}, {"center": "雲嘉南分署", "station": "永康站", "code": "741", "city": "臺南市", "dist": "善化區"}, {"center": "雲嘉南分署", "station": "永康站", "code": "712", "city": "臺南市", "dist": "新化區"}, {"center": "雲嘉南分署", "station": "永康站", "code": "715", "city": "臺南市", "dist": "楠西區"}, {"center": "雲嘉南分署", "station": "新營站", "code": "730", "city": "臺南市", "dist": "新營區"}, {"center": "雲嘉南分署", "station": "永康站", "code": "744", "city": "臺南市", "dist": "新市區"}, {"center": "雲嘉南分署", "station": "臺南站", "code": "719", "city": "臺南市", "dist": "龍崎區"}, {"center": "雲嘉南分署", "station": "新營站", "code": "726", "city": "臺南市", "dist": "學甲區"}, {"center": "雲嘉南分署", "station": "臺南站", "code": "711", "city": "臺南市", "dist": "歸仁區"}, {"center": "雲嘉南分署", "station": "臺南站", "code": "718", "city": "臺南市", "dist": "關廟區"}, {"center": "雲嘉南分署", "station": "新營站", "code": "737", "city": "臺南市", "dist": "鹽水區"}, {"center": "高雄市訓練就業中心", "station": "三民站", "code": "807", "city": "高雄市", "dist": "三民區"}, {"center": "高雄市訓練就業中心", "station": "前鎮站", "code": "812", "city": "高雄市", "dist": "小港區"}, {"center": "高屏澎東分署", "station": "鳳山站", "code": "815", "city": "高雄市", "dist": "大社區"}, {"center": "高屏澎東分署", "station": "鳳山站", "code": "831", "city": "高雄市", "dist": "大寮區"}, {"center": "高屏澎東分署", "station": "鳳山站", "code": "840", "city": "高雄市", "dist": "大樹區"}, {"center": "高屏澎東分署", "station": "鳳山站", "code": "814", "city": "高雄市", "dist": "仁武區"}, {"center": "高屏澎東分署", "station": "鳳山站", "code": "844", "city": "高雄市", "dist": "六龜區"}, {"center": "高屏澎東分署", "station": "岡山站", "code": "845", "city": "高雄市", "dist": "內門區"}, {"center": "高雄市訓練就業中心", "station": "左營站", "code": "813", "city": "高雄市", "dist": "左營區"}, {"center": "高屏澎東分署", "station": "岡山站", "code": "823", "city": "高雄市", "dist": "田寮區"}, {"center": "高屏澎東分署", "station": "岡山站", "code": "828", "city": "高雄市", "dist": "永安區"}, {"center": "高屏澎東分署", "station": "鳳山站", "code": "847", "city": "高雄市", "dist": "甲仙區"}, {"center": "高屏澎東分署", "station": "鳳山站", "code": "849", "city": "高雄市", "dist": "那瑪夏區"}, {"center": "高屏澎東分署", "station": "岡山站", "code": "846", "city": "高雄市", "dist": "杉林區"}, {"center": "高屏澎東分署", "station": "岡山站", "code": "822", "city": "高雄市", "dist": "阿蓮區"}, {"center": "高雄市訓練就業中心", "station": "中區站", "code": "802", "city": "高雄市", "dist": "苓雅區"}, {"center": "高屏澎東分署", "station": "岡山站", "code": "820", "city": "高雄市", "dist": "岡山區"}, {"center": "高屏澎東分署", "station": "鳳山站", "code": "832", "city": "高雄市", "dist": "林園區"}, {"center": "高屏澎東分署", "station": "鳳山站", "code": "851", "city": "高雄市", "dist": "茂林區"}, {"center": "高屏澎東分署", "station": "岡山站", "code": "852", "city": "高雄市", "dist": "茄萣區"}, {"center": "高雄市訓練就業中心", "station": "中區站", "code": "801", "city": "高雄市", "dist": "前金區"}, {"center": "高雄市訓練就業中心", "station": "前鎮站", "code": "806", "city": "高雄市", "dist": "前鎮區"}, {"center": "高屏澎東分署", "station": "鳳山站", "code": "843", "city": "高雄市", "dist": "美濃區"}, {"center": "高屏澎東分署", "station": "鳳山站", "code": "848", "city": "高雄市", "dist": "桃源區"}, {"center": "高屏澎東分署", "station": "岡山站", "code": "826", "city": "高雄市", "dist": "梓官區"}, {"center": "高屏澎東分署", "station": "鳳山站", "code": "833", "city": "高雄市", "dist": "鳥松區"}, {"center": "高屏澎東分署", "station": "岡山站", "code": "829", "city": "高雄市", "dist": "湖內區"}, {"center": "高雄市訓練就業中心", "station": "中區站", "code": "800", "city": "高雄市", "dist": "新興區"}, {"center": "高雄市訓練就業中心", "station": "左營站", "code": "804", "city": "高雄市", "dist": "鼓山區"}, {"center": "高雄市訓練就業中心", "station": "楠梓站", "code": "811", "city": "高雄市", "dist": "楠梓區"}, {"center": "高屏澎東分署", "station": "岡山站", "code": "821", "city": "高雄市", "dist": "路竹區"}, {"center": "高雄市訓練就業中心", "station": "前鎮站", "code": "805", "city": "高雄市", "dist": "旗津區"}, {"center": "高屏澎東分署", "station": "鳳山站", "code": "830", "city": "高雄市", "dist": "鳳山區"}, {"center": "高屏澎東分署", "station": "鳳山站", "code": "842", "city": "高雄市", "dist": "旗山區"}, {"center": "高屏澎東分署", "station": "岡山站", "code": "824", "city": "高雄市", "dist": "燕巢區"}, {"center": "高屏澎東分署", "station": "岡山站", "code": "825", "city": "高雄市", "dist": "橋頭區"}, {"center": "高屏澎東分署", "station": "岡山站", "code": "827", "city": "高雄市", "dist": "彌陀區"}, {"center": "高雄市訓練就業中心", "station": "中區站", "code": "803", "city": "高雄市", "dist": "鹽埕區"}, {"center": "高屏澎東分署", "station": "澎湖站", "code": "880", "city": "澎湖縣", "dist": "馬公市"}, {"center": "高屏澎東分署", "station": "澎湖站", "code": "883", "city": "澎湖縣", "dist": "七美鄉"}, {"center": "高屏澎東分署", "station": "澎湖站", "code": "884", "city": "澎湖縣", "dist": "白沙鄉"}, {"center": "高屏澎東分署", "station": "澎湖站", "code": "881", "city": "澎湖縣", "dist": "西嶼鄉"}, {"center": "高屏澎東分署", "station": "澎湖站", "code": "882", "city": "澎湖縣", "dist": "望安鄉"}, {"center": "高屏澎東分署", "station": "澎湖站", "code": "885", "city": "澎湖縣", "dist": "湖西鄉"}, {"center": "高屏澎東分署", "station": "屏東站", "code": "900", "city": "屏東縣", "dist": "屏東市"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "928", "city": "屏東縣", "dist": "東港鎮"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "946", "city": "屏東縣", "dist": "恆春鎮"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "920", "city": "屏東縣", "dist": "潮州鎮"}, {"center": "高屏澎東分署", "station": "屏東站", "code": "904", "city": "屏東縣", "dist": "九如鄉"}, {"center": "高屏澎東分署", "station": "屏東站", "code": "901", "city": "屏東縣", "dist": "三地門鄉"}, {"center": "高屏澎東分署", "station": "屏東站", "code": "912", "city": "屏東縣", "dist": "內埔鄉"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "911", "city": "屏東縣", "dist": "竹田鄉"}, {"center": "高屏澎東分署", "station": "屏東站", "code": "905", "city": "屏東縣", "dist": "里港鄉"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "944", "city": "屏東縣", "dist": "車城鄉"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "945", "city": "屏東縣", "dist": "牡丹鄉"}, {"center": "高屏澎東分署", "station": "屏東站", "code": "908", "city": "屏東縣", "dist": "長治鄉"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "922", "city": "屏東縣", "dist": "來義鄉"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "927", "city": "屏東縣", "dist": "林邊鄉"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "931", "city": "屏東縣", "dist": "佳冬鄉"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "940", "city": "屏東縣", "dist": "枋寮鄉"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "941", "city": "屏東縣", "dist": "枋山鄉"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "926", "city": "屏東縣", "dist": "南州鄉"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "942", "city": "屏東縣", "dist": "春日鄉"}, {"center": "高屏澎東分署", "station": "屏東站", "code": "906", "city": "屏東縣", "dist": "高樹鄉"}, {"center": "高屏澎東分署", "station": "屏東站", "code": "921", "city": "屏東縣", "dist": "泰武鄉"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "924", "city": "屏東縣", "dist": "崁頂鄉"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "929", "city": "屏東縣", "dist": "琉球鄉"}, {"center": "高屏澎東分署", "station": "屏東站", "code": "913", "city": "屏東縣", "dist": "萬丹鄉"}, {"center": "高屏澎東分署", "station": "屏東站", "code": "923", "city": "屏東縣", "dist": "萬巒鄉"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "925", "city": "屏東縣", "dist": "新埤鄉"}, {"center": "高屏澎東分署", "station": "屏東站", "code": "932", "city": "屏東縣", "dist": "新園鄉"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "943", "city": "屏東縣", "dist": "獅子鄉"}, {"center": "高屏澎東分署", "station": "屏東站", "code": "903", "city": "屏東縣", "dist": "瑪家鄉"}, {"center": "高屏澎東分署", "station": "潮州站", "code": "947", "city": "屏東縣", "dist": "滿洲鄉"}, {"center": "高屏澎東分署", "station": "屏東站", "code": "902", "city": "屏東縣", "dist": "霧臺鄉"}, {"center": "高屏澎東分署", "station": "屏東站", "code": "909", "city": "屏東縣", "dist": "麟洛鄉"}, {"center": "高屏澎東分署", "station": "屏東站", "code": "907", "city": "屏東縣", "dist": "鹽埔鄉"}, {"center": "高屏澎東分署", "station": "臺東站", "code": "950", "city": "臺東縣", "dist": "臺東市"}, {"center": "高屏澎東分署", "station": "臺東站", "code": "961", "city": "臺東縣", "dist": "成功鎮"}, {"center": "高屏澎東分署", "station": "臺東站", "code": "956", "city": "臺東縣", "dist": "關山鎮"}, {"center": "高屏澎東分署", "station": "臺東站", "code": "965", "city": "臺東縣", "dist": "大武鄉"}, {"center": "高屏澎東分署", "station": "臺東站", "code": "963", "city": "臺東縣", "dist": "太麻里鄉"}, {"center": "高屏澎東分署", "station": "臺東站", "code": "958", "city": "臺東縣", "dist": "池上鄉"}, {"center": "高屏澎東分署", "station": "臺東站", "code": "953", "city": "臺東縣", "dist": "延平鄉"}, {"center": "高屏澎東分署", "station": "臺東站", "code": "954", "city": "臺東縣", "dist": "卑南鄉"}, {"center": "高屏澎東分署", "station": "臺東站", "code": "959", "city": "臺東縣", "dist": "東河鄉"}, {"center": "高屏澎東分署", "station": "臺東站", "code": "962", "city": "臺東縣", "dist": "長濱鄉"}, {"center": "高屏澎東分署", "station": "臺東站", "code": "964", "city": "臺東縣", "dist": "金峰鄉"}, {"center": "高屏澎東分署", "station": "臺東站", "code": "957", "city": "臺東縣", "dist": "海端鄉"}, {"center": "高屏澎東分署", "station": "臺東站", "code": "955", "city": "臺東縣", "dist": "鹿野鄉"}, {"center": "高屏澎東分署", "station": "臺東站", "code": "966", "city": "臺東縣", "dist": "達仁鄉"}, {"center": "高屏澎東分署", "station": "臺東站", "code": "951", "city": "臺東縣", "dist": "綠島鄉"}, {"center": "高屏澎東分署", "station": "臺東站", "code": "952", "city": "臺東縣", "dist": "蘭嶼鄉"}];
+const GROUPS = {"直轄市": ["臺北市", "新北市", "桃園市", "臺中市", "臺南市", "高雄市"], "縣": ["新竹縣", "苗栗縣", "彰化縣", "南投縣", "雲林縣", "嘉義縣", "屏東縣", "宜蘭縣", "花蓮縣", "臺東縣", "澎湖縣", "金門縣", "連江縣"], "市": ["基隆市", "新竹市", "嘉義市"]}; // {"直轄市":[...], "縣":[...], "市":[...]}
+
+// city -> kind lookup
+const cityKind = {};
+Object.entries(GROUPS).forEach(([kind, cities]) => {
+  cities.forEach(c => cityKind[c] = kind);
+});
+
+// ordered list of all 22 cities/counties, north to south (offshore islands last)
+const orderedCities = [
+  "臺北市","新北市","基隆市","宜蘭縣",
+  "桃園市","新竹市","新竹縣","苗栗縣",
+  "臺中市","彰化縣","南投縣",
+  "雲林縣","嘉義市","嘉義縣","臺南市","高雄市",
+  "屏東縣",
+  "花蓮縣","臺東縣",
+  "澎湖縣","金門縣","連江縣"
+];
+
+const searchInput = document.getElementById('searchInput');
+const clearBtn = document.getElementById('clearBtn');
+const resultsEl = document.getElementById('results');
+const countLine = document.getElementById('countLine');
+const regionFiltersEl = document.getElementById('regionFilters');
+
+let activeCity = null;
+
+function renderFilters() {
+  regionFiltersEl.innerHTML = '';
+  const allBtn = document.createElement('button');
+  allBtn.textContent = '全部（22個）';
+  allBtn.className = activeCity === null ? 'active' : '';
+  allBtn.onclick = () => { activeCity = null; renderFilters(); render(); };
+  regionFiltersEl.appendChild(allBtn);
+  orderedCities.forEach(city => {
+    const b = document.createElement('button');
+    b.textContent = city;
+    b.className = activeCity === city ? 'active' : '';
+    b.onclick = () => { activeCity = (activeCity === city ? null : city); renderFilters(); render(); };
+    regionFiltersEl.appendChild(b);
+  });
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function highlight(text, q) {
+  if (!q) return escapeHtml(text);
+  const idx = text.indexOf(q);
+  if (idx === -1) return escapeHtml(text);
+  return escapeHtml(text.slice(0,idx)) + '<mark>' + escapeHtml(text.slice(idx, idx+q.length)) + '</mark>' + escapeHtml(text.slice(idx+q.length));
+}
+
+function render() {
+  const q = searchInput.value.trim();
+  clearBtn.style.display = q ? 'inline-block' : 'none';
+
+  let filtered = DATA;
+  if (activeCity) filtered = filtered.filter(r => r.city === activeCity);
+  if (q) {
+    filtered = filtered.filter(r =>
+      r.city.includes(q) ||
+      r.dist.includes(q) ||
+      r.station.includes(q) ||
+      r.center.includes(q) ||
+      (r.city + r.dist).includes(q)
+    );
+  }
+
+  countLine.innerHTML = `共 <b>${filtered.length}</b> 筆結果`;
+
+  if (filtered.length === 0) {
+    resultsEl.innerHTML = `<div class="empty"><div class="big">🔍</div>找不到符合「${escapeHtml(q)}」的資料<br>試試看縣市名稱、鄉鎮區或站名</div>`;
+    return;
+  }
+
+  // group filtered rows by city, in orderedCities order
+  const byCity = {};
+  filtered.forEach(r => {
+    if (!byCity[r.city]) byCity[r.city] = [];
+    byCity[r.city].push(r);
+  });
+
+  let html = '';
+  orderedCities.forEach(city => {
+    if (!byCity[city]) return;
+    const kind = cityKind[city];
+    const items = byCity[city];
+    html += `<div class="group-header">
+      <span class="kind">${kind}</span>
+      <span class="city-name">${highlight(city, q)}</span>
+      <span class="n">${items.length} 個轄區</span>
+    </div>`;
+    html += items.map(r => `
+      <div class="card">
+        <div class="loc">
+          <div class="place">${highlight(r.dist, q)}</div>
+          <div class="center">${highlight(r.center, q)}</div>
+        </div>
+        <div class="station-col">
+          <div class="station-label">派案站</div>
+          <div class="station-tag">${highlight(r.station, q)}</div>
+        </div>
+      </div>
+    `).join('');
+  });
+
+  resultsEl.innerHTML = html;
+}
+
+searchInput.addEventListener('input', render);
+clearBtn.addEventListener('click', () => { searchInput.value=''; render(); searchInput.focus(); });
+
+renderFilters();
+render();
+</script>
+
+</body>
+</html>
